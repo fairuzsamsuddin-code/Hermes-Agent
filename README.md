@@ -44,7 +44,7 @@ Best $0 option. Needs a credit card for identity check; the Always Free resource
 sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
 sudo usermod -aG docker ubuntu && newgrp docker
 ```
-5. Deploy using the **VPS quick start** above (`git clone`, fill `.env`, `docker compose up -d`). The Hermes image must publish an `arm64` build; if `docker compose up` reports a platform mismatch, check the image tags on Docker Hub.
+5. Deploy using the **VPS quick start** above (`git clone`, fill `.env`, `docker compose up -d`). The `nousresearch/hermes-agent:latest` image is multi-arch (`amd64` + `arm64`, verified on Docker Hub 2026-11-20), so it runs natively on Oracle's ARM VMs.
 6. Keep it alive: Oracle may reclaim Always Free instances that sit idle for ~7 days (very low CPU/network/memory use). A constantly polling Telegram bot usually counts as activity, but converting the account to Pay-As-You-Go (still $0 within free limits) is the common way to avoid reclamation.
 
 Free model tip: set `OPENROUTER_API_KEY` and choose a `:free` model in Hermes's model config; expect rate limits.
