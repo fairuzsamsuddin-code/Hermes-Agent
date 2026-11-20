@@ -29,6 +29,26 @@ Then message your bot on Telegram. Verify with `docker compose exec hermes herme
 If the image needs first-time setup instead of env vars, run the wizard once:
 `docker compose run --rm hermes setup` (choose Telegram), then `docker compose up -d`.
 
+## Free hosting: Oracle Cloud Always Free (ARM)
+Best $0 option. Needs a credit card for identity check; the Always Free resources aren't charged. (Details change; confirm on Oracle's site.)
+
+1. Sign up at cloud.oracle.com (works in a phone browser). Pick your **home region** carefully: it can't be changed, and ARM capacity varies.
+2. Console -> **Compute -> Instances -> Create instance**:
+   - Image: **Ubuntu 22.04/24.04** (aarch64)
+   - Shape: **Ampere A1 Flex**, e.g. 2 OCPU / 12 GB (free allowance is up to 4 OCPU / 24 GB total)
+   - Networking: assign a public IP. No inbound ports needed for Telegram, so leave only SSH (22).
+   - SSH keys: choose "generate key pair" and **download the private key** (on a phone, save to Files, then import into Termius).
+3. If you get **"Out of host capacity"**, retry later, try another availability domain, or drop to 1 OCPU / 6 GB. This is the common snag.
+4. SSH in (user `ubuntu`) and install Docker:
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+sudo usermod -aG docker ubuntu && newgrp docker
+```
+5. Deploy using the **VPS quick start** above (`git clone`, fill `.env`, `docker compose up -d`). The Hermes image must publish an `arm64` build; if `docker compose up` reports a platform mismatch, check the image tags on Docker Hub.
+6. Keep it alive: Oracle may reclaim Always Free instances that sit idle for ~7 days (very low CPU/network/memory use). A constantly polling Telegram bot usually counts as activity, but converting the account to Pay-As-You-Go (still $0 within free limits) is the common way to avoid reclamation.
+
+Free model tip: set `OPENROUTER_API_KEY` and choose a `:free` model in Hermes's model config; expect rate limits.
+
 ## Notes
 - Telegram uses outbound long-polling: no domain, open ports or TLS needed.
 - `restart: unless-stopped` brings it back after crashes/reboots.
