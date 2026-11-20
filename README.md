@@ -49,6 +49,35 @@ sudo usermod -aG docker ubuntu && newgrp docker
 
 Free model tip: set `OPENROUTER_API_KEY` and choose a `:free` model in Hermes's model config; expect rate limits.
 
+## Free hosting: Google Cloud e2-micro (alternative to Oracle)
+Always Free VM, runs 24/7. Only **1 GB RAM**, so swap is required. Free-tier terms change; confirm on Google's "Free Cloud Features" page. Needs a card for sign-up.
+
+1. Sign up at cloud.google.com/free and create a project.
+2. Console -> **Compute Engine -> VM instances -> Create instance** (enable the API if asked):
+   - Region: **us-west1**, **us-central1** or **us-east1** (free tier is limited to these)
+   - Machine type: **e2-micro**
+   - Boot disk: **Standard persistent disk** (not Balanced/SSD, which isn't free), Ubuntu 24.04 LTS, up to 30 GB
+   - Firewall: leave HTTP/HTTPS **unchecked** (Telegram needs no inbound ports)
+3. Connect: click **SSH** next to the instance (opens a browser terminal, works on a phone).
+4. Add swap (the image is ~1.1 GB, so this prevents out-of-memory kills):
+```bash
+sudo fallocate -l 3G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h    # should show ~3G swap
+```
+5. Install Docker and deploy:
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+sudo usermod -aG docker $USER && newgrp docker
+git clone https://github.com/fairuzsamsuddin-code/Hermes-Agent && cd Hermes-Agent
+cp .env.example .env && nano .env      # token, user ID, OpenRouter key
+docker compose up -d && docker compose logs -f hermes
+```
+6. Message your bot. If the container keeps restarting, run `docker compose logs hermes` and `free -h`; repeated `Killed` means out of memory (raise swap to 4 GB).
+
+Cost watch-outs: stay on e2-micro + standard disk in a free region, and set a **budget alert** (Billing -> Budgets) at $1 so any mistake emails you. Egress beyond the free allowance is billed, but a Telegram bot uses very little.
+
 ## Notes
 - Telegram uses outbound long-polling: no domain, open ports or TLS needed.
 - `restart: unless-stopped` brings it back after crashes/reboots.
