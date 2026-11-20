@@ -1,0 +1,15 @@
+# Always-on Hermes Agent gateway (Telegram). Runs on any cheap cloud host.
+services:
+  hermes:
+    image: nousresearch/hermes-agent:latest   # pin a tag once it works for you
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run        # NOT "gateway start" (that's for host services)
+    env_file: .env
+    volumes:
+      - hermes-data:/opt/data   # memory, skills, sessions persist here
+    ports:
+      - "127.0.0.1:8642:8642"   # local only; Telegram uses outbound polling
+
+volumes:
+  hermes-data:
