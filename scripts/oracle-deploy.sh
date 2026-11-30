@@ -92,11 +92,14 @@ for ((i=1; i<=MAX_TRIES; i++)); do
         echo "Cloud-init needs ~3-5 min (docker install + image pull). Then message your bot on Telegram."
         echo "Debug: ssh -i $KEY ubuntu@$IP 'cd /opt/hermes && sudo docker compose logs --tail 50'"
         exit 0
+      elif echo "$OUT" | grep -qi -E '"status": 429|TooManyRequests'; then
+        echo "   rate limited by Oracle, backing off 120s"; sleep 120
       elif echo "$OUT" | grep -qi -E 'out of (host )?capacity|InternalError|LimitExceeded.*capacity'; then
         echo "   no capacity here"
       else
         echo "$OUT" | tail -5; echo "Non-capacity error; stopping."; exit 1
       fi
+      sleep 10
     done
   done
   sleep "$RETRY_SLEEP"
