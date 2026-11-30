@@ -29,7 +29,18 @@ Then message your bot on Telegram. Verify with `docker compose exec hermes herme
 If the image needs first-time setup instead of env vars, run the wizard once:
 `docker compose run --rm hermes setup` (choose Telegram), then `docker compose up -d`.
 
-## Free hosting: Oracle Cloud Always Free (ARM)
+## Automated Oracle deploy (recommended, phone-only)
+1. Do step 1 above (bot token, your numeric ID, OpenRouter key).
+2. Log in at cloud.oracle.com, tap the **Cloud Shell** icon (top bar, `>_`).
+3. Run:
+```bash
+git clone https://github.com/fairuzsamsuddin-code/Hermes-Agent && cd Hermes-Agent
+bash scripts/oracle-deploy.sh
+```
+It prompts for the 3 secrets (hidden), creates the network + Always Free ARM VM, retries automatically through "Out of host capacity", and installs Docker and starts Hermes via cloud-init. Message your bot after ~5 min. Keep Cloud Shell open while it retries (sessions time out after ~20 min idle; just re-run, it reuses the network).
+Secrets are stored in the VM's instance metadata and `/opt/hermes/.env` (mode 600).
+
+## Free hosting: Oracle Cloud Always Free (ARM), manual steps
 Best $0 option. Needs a credit card for identity check; the Always Free resources aren't charged. (Details change; confirm on Oracle's site.)
 
 1. Sign up at cloud.oracle.com (works in a phone browser). Pick your **home region** carefully: it can't be changed, and ARM capacity varies.
