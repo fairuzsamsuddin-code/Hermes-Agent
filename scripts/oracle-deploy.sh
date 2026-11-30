@@ -33,7 +33,7 @@ echo "==> Compartment: $C"
 # --- SSH key (for emergency access; agent itself needs no SSH) ---
 KEY="$HOME/.ssh/hermes_oci"
 mkdir -p "$HOME/.ssh"
-[ -f "$KEY" ] || ssh-keygen -t ed25519 -N '' -f "$KEY" -q
+[ -f "$KEY" ] || ssh-keygen -t rsa -b 4096 -N '' -f "$KEY" -q
 
 # --- Network (idempotent by display name) ---
 VCN=$(oci network vcn list -c "$C" --display-name "$NAME-vcn" --lifecycle-state AVAILABLE --query 'data[0].id' --raw-output 2>/dev/null || true)
