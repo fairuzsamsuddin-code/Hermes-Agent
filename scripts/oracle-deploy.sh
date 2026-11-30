@@ -75,6 +75,13 @@ CI
 ADS=$(oci iam availability-domain list -c "$TENANCY" --query 'data[].name' | jq -r '.[]')
 SSHKEY="$KEY.pub"
 
+# --- Already launched on a previous run? ---
+EXIST=$(oci compute instance list -c "$C" --display-name "$NAME" --query 'data[?"lifecycle-state"!=`TERMINATED`&&"lifecycle-state"!=`TERMINATING`]|[0].id' --raw-output 2>/dev/null || true)
+if [ -n "$EXIST" ] && [ "$EXIST" != null ]; then
+  IP=$(oci compute instance list-vnics --instance-id "$EXIST" --query 'data[0]."public-ip"' --raw-output)
+  echo "Instance already exists: $EXIST  public IP $IP. Nothing to do; message your bot."; exit 0
+fi
+
 # --- Launch with retry across ADs/shapes (handles "Out of host capacity") ---
 for ((i=1; i<=MAX_TRIES; i++)); do
   for AD in $ADS; do
