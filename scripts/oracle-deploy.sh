@@ -7,7 +7,6 @@
 # "Out of host capacity" until it gets a VM.
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/fairuzsamsuddin-code/Hermes-Agent}"
 NAME="${NAME:-hermes}"
 RETRY_SLEEP="${RETRY_SLEEP:-60}"
 MAX_TRIES="${MAX_TRIES:-720}"          # ~12h at 60s
@@ -57,15 +56,17 @@ echo "==> Image: $IMAGE"
 
 # --- cloud-init: install docker, write .env, start Hermes ---
 UD=$(mktemp); trap 'rm -f "$UD"' EXIT
+DCB64=$(base64 -w0 "$(dirname "$0")/../docker-compose.yml")
 ENVB64=$(printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_ALLOWED_USERS=%s\nOPENROUTER_API_KEY=%s\n' \
   "$TELEGRAM_BOT_TOKEN" "$TELEGRAM_ALLOWED_USERS" "$OPENROUTER_API_KEY" | base64 -w0)
 cat > "$UD" <<CI
 #cloud-config
 package_update: true
-packages: [docker.io, docker-compose-v2, git]
+packages: [docker.io, docker-compose-v2]
 runcmd:
   - systemctl enable --now docker
-  - git clone $REPO_URL /opt/hermes
+  - mkdir -p /opt/hermes
+  - echo '$DCB64' | base64 -d > /opt/hermes/docker-compose.yml
   - echo '$ENVB64' | base64 -d > /opt/hermes/.env
   - chmod 600 /opt/hermes/.env
   - cd /opt/hermes && docker compose up -d
