@@ -109,7 +109,7 @@ for ((i=1; i<=MAX_TRIES; i++)); do
       elif echo "$OUT" | grep -qi -E '"status": 429|TooManyRequests'; then
         echo "   rate limited by Oracle, backing off 120s"; sleep 120
       elif echo "$OUT" | grep -qi -E 'out of (host )?capacity|InternalError|LimitExceeded.*capacity'; then
-        echo "   no capacity here"
+        echo "   no capacity here: $(echo "$OUT" | jq -r '.message // empty' 2>/dev/null | head -c 200)"
       else
         echo "$OUT" | tail -5; echo "Non-capacity error; stopping."; exit 1
       fi
