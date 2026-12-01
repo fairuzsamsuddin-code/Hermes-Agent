@@ -60,7 +60,15 @@ sudo usermod -aG docker ubuntu && newgrp docker
 
 Free model tip: set `OPENROUTER_API_KEY` and choose a `:free` model in Hermes's model config; expect rate limits.
 
-## Free hosting: Google Cloud e2-micro (alternative to Oracle)
+## Automated Google Cloud deploy
+Open shell.cloud.google.com (Cloud Shell, phone-friendly), enable billing on your project, then:
+```bash
+git clone -b claude/ecstatic-fermi-g0ds4y https://github.com/fairuzsamsuddin-code/Hermes-Agent && cd Hermes-Agent
+bash scripts/gcp-deploy.sh
+```
+Creates an Always Free e2-micro (us-central1, standard disk), adds swap, installs Docker, starts Hermes. Re-runnable.
+
+## Free hosting: Google Cloud e2-micro, manual steps
 Always Free VM, runs 24/7. Only **1 GB RAM**, so swap is required. Free-tier terms change; confirm on Google's "Free Cloud Features" page. Needs a card for sign-up.
 
 1. Sign up at cloud.google.com/free and create a project.
