@@ -10,7 +10,7 @@ set -euo pipefail
 NAME="${NAME:-hermes}"
 RETRY_SLEEP="${RETRY_SLEEP:-60}"
 MAX_TRIES="${MAX_TRIES:-720}"          # ~12h at 60s
-SHAPES=("2:12" "1:6")                  # OCPU:GB, tried in order (free cap is 4 OCPU / 24 GB)
+SHAPES=("2:12" "1:6" "micro")          # A1 OCPU:GB tried first, then x86 E2.1.Micro (1 GB, always free)
 
 command -v oci >/dev/null || { echo "oci CLI not found. Use OCI Cloud Shell."; exit 1; }
 command -v jq  >/dev/null || { echo "jq not found."; exit 1; }
@@ -52,7 +52,9 @@ SUBNET=$(oci network subnet list -c "$C" --vcn-id "$VCN" --query 'data[0].id' --
 # --- Image: newest Ubuntu aarch64 ---
 IMAGE=$(oci compute image list -c "$C" --operating-system "Canonical Ubuntu" --shape VM.Standard.A1.Flex \
   --sort-by TIMECREATED --sort-order DESC --query 'data[0].id' --raw-output)
-echo "==> Image: $IMAGE"
+IMAGE_X86=$(oci compute image list -c "$C" --operating-system "Canonical Ubuntu" --shape VM.Standard.E2.1.Micro \
+  --sort-by TIMECREATED --sort-order DESC --query 'data[0].id' --raw-output)
+echo "==> Images: arm=$IMAGE x86=$IMAGE_X86"
 
 # --- cloud-init: install docker, write .env, start Hermes ---
 UD=$(mktemp); trap 'rm -f "$UD"' EXIT
@@ -64,6 +66,7 @@ cat > "$UD" <<CI
 package_update: true
 packages: [docker.io, docker-compose-v2]
 runcmd:
+  - fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
   - systemctl enable --now docker
   - mkdir -p /opt/hermes
   - echo '$DCB64' | base64 -d > /opt/hermes/docker-compose.yml
@@ -86,11 +89,15 @@ fi
 for ((i=1; i<=MAX_TRIES; i++)); do
   for AD in $ADS; do
     for S in "${SHAPES[@]}"; do
-      O=${S%%:*}; M=${S##*:}
-      echo "==> Try $i: AD=$AD shape=${O}OCPU/${M}GB"
+      if [ "$S" = micro ]; then
+        SHAPE_ARGS=(--shape VM.Standard.E2.1.Micro --image-id "$IMAGE_X86"); BV=50
+      else
+        O=${S%%:*}; M=${S##*:}
+        SHAPE_ARGS=(--shape VM.Standard.A1.Flex --shape-config "{\"ocpus\":$O,\"memoryInGBs\":$M}" --image-id "$IMAGE"); BV=50
+      fi
+      echo "==> Try $i: AD=$AD shape=$S"
       if OUT=$(oci compute instance launch -c "$C" --availability-domain "$AD" --display-name "$NAME" \
-          --shape VM.Standard.A1.Flex --shape-config "{\"ocpus\":$O,\"memoryInGBs\":$M}" \
-          --image-id "$IMAGE" --subnet-id "$SUBNET" --assign-public-ip true \
+          "${SHAPE_ARGS[@]}" --subnet-id "$SUBNET" --assign-public-ip true \
           --ssh-authorized-keys-file "$SSHKEY" --user-data-file "$UD" \
           --boot-volume-size-in-gbs 50 --wait-for-state RUNNING 2>&1); then
         ID=$(echo "$OUT" | jq -r '.data.id')
